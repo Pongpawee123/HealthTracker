@@ -1,0 +1,139 @@
+@page "/weight"
+@rendermode InteractiveServer
+@inject HealthService HealthSvc
+@inject AuthService Auth
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject LanguageService Lang
+@implements IDisposable
+
+<div class="d-flex align-items-center justify-content-between px-4 py-2 bg-white shadow-sm mb-3"
+     style="position:sticky; top:0; z-index:50;">
+    <button class="btn btn-outline-primary btn-sm" @onclick='async () => await JS.InvokeVoidAsync("history.back")'>← @Lang.T("กลับ", "Back")</button>
+    <h5 class="fw-bold text-primary mb-0">⚖️ @Lang.T("บันทึกน้ำหนัก", "Weight Log")</h5>
+    <button class="btn btn-danger btn-sm" @onclick="Logout">@Lang.T("ออกจากระบบ", "Logout")</button>
+</div>
+
+<div class="container-fluid px-4 py-3">
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <h6 class="fw-bold mb-3">@Lang.T("เพิ่มข้อมูลน้ำหนัก", "Add Weight")</h6>
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">@Lang.T("น้ำหนัก (kg)", "Weight (kg)")</label>
+                    <input @bind="dto.Weight" type="number" step="0.1" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">@Lang.T("วันที่", "Date")</label>
+                    <input @bind="dto.Date" type="date" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">@Lang.T("หมายเหตุ", "Note")</label>
+                    <input @bind="dto.Note" class="form-control" />
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button class="btn btn-primary w-100" @onclick="AddWeight">+ @Lang.T("บันทึก", "Log")</button>
+                </div>
+            </div>
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <div class="alert alert-success mt-3 mb-0">@message</div>
+            }
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <h6 class="fw-bold mb-3">@Lang.T("ประวัติน้ำหนัก", "Weight History")</h6>
+            @if (isLoading)
+            {
+                <div class="text-center py-3"><div class="spinner-border text-primary spinner-border-sm"></div></div>
+            }
+            else if (records.Any())
+            {
+                <table class="table table-hover align-middle">
+                    <thead class="table-primary">
+                        <tr>
+                            <th>@Lang.T("วันที่", "Date")</th>
+                            <th>@Lang.T("น้ำหนัก", "Weight")</th>
+                            <th>@Lang.T("เปลี่ยนแปลง", "Change")</th>
+                            <th>@Lang.T("หมายเหตุ", "Note")</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < records.Count; i++)
+                        {
+                            var r = records[i];
+                            var diff = i < records.Count - 1 ? r.Weight - records[i + 1].Weight : 0;
+                            <tr>
+                                <td>@r.Date.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                                <td class="fw-bold text-primary">@r.Weight.ToString("F1") kg</td>
+                                <td>
+                                    @if (i < records.Count - 1)
+                                    {
+                                        <span class="@(diff < 0 ? "text-success" : diff > 0 ? "text-danger" : "text-muted")">
+                                            @(diff > 0 ? "+" : "")@diff.ToString("F1") kg
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-muted">@r.Note</td>
+                                <td><button class="btn btn-outline-danger btn-sm" @onclick="() => DeleteWeight(r.Id)">🗑️</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+
+                <p class="text-muted text-center py-3">@Lang.T("ยังไม่มีข้อมูลน้ำหนัก", "No weight data yet")</p>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    List<WeightRecord> records = new();
+    WeightDto dto = new() { Date = DateTime.Today };
+    bool isLoading = true;
+    string message = "";
+
+    protected override void OnInitialized() => Lang.OnChange += StateHasChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            if (!await Auth.IsAuthenticatedAsync()) { Nav.NavigateTo("/login"); return; }
+            await Auth.InitializeAsync();
+            await LoadData();
+        }
+    }
+
+    async Task LoadData()
+    {
+        isLoading = true; StateHasChanged();
+        records = await HealthSvc.GetWeightAsync();
+        isLoading = false; StateHasChanged();
+    }
+
+    async Task AddWeight()
+    {
+        if (dto.Weight <= 0) return;
+        await HealthSvc.AddWeightAsync(dto);
+        message = $"✅ {Lang.T("บันทึกน้ำหนักสำเร็จ", "Weight logged successfully")}!";
+        dto = new() { Date = DateTime.Today };
+        await Auth.InitializeAsync(); await LoadData();
+        await Task.Delay(2000); message = ""; StateHasChanged();
+    }
+
+    async Task DeleteWeight(int id)
+    {
+        await HealthSvc.DeleteWeightAsync(id);
+        await Auth.InitializeAsync(); await LoadData();
+    }
+
+    async Task Logout() { await Auth.LogoutAsync(); Nav.NavigateTo("/"); }
+    public void Dispose() => Lang.OnChange -= StateHasChanged;
+}

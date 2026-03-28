@@ -1,0 +1,135 @@
+@page "/water"
+@rendermode InteractiveServer
+@inject HealthService HealthSvc
+@inject AuthService Auth
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject LanguageService Lang
+@implements IDisposable
+
+<div class="d-flex align-items-center justify-content-between px-4 py-2 bg-white shadow-sm mb-3"
+     style="position:sticky; top:0; z-index:50;">
+    <button class="btn btn-outline-primary btn-sm" @onclick='async () => await JS.InvokeVoidAsync("history.back")'>← @Lang.T("กลับ", "Back")</button>
+    <h5 class="fw-bold text-primary mb-0">💧 @Lang.T("บันทึกน้ำดื่ม", "Water Log")</h5>
+    <button class="btn btn-danger btn-sm" @onclick="Logout">@Lang.T("ออกจากระบบ", "Logout")</button>
+</div>
+
+<div class="container-fluid px-4 py-3">
+    <div class="card border-0 shadow-sm mb-4" style="border-left:4px solid #42A5F5 !important;">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">@Lang.T("วันนี้ดื่มน้ำไปแล้ว", "Today's Water Intake")</h6>
+                <span class="fw-bold" style="color:#42A5F5;font-size:1.3rem;">@todayTotal ml / 2000 ml</span>
+            </div>
+            <div class="progress mb-1" style="height:12px;border-radius:6px;">
+                <div class="progress-bar"
+                     style="width:@(Math.Min(todayTotal / 2000 * 100, 100))%;background:linear-gradient(90deg,#42A5F5,#1565C0);">
+                </div>
+            </div>
+            <small class="text-muted">@(Math.Round(todayTotal / 2000 * 100))% @Lang.T("ของเป้าหมาย", "of goal")</small>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <h6 class="fw-bold mb-3">@Lang.T("เพิ่มน้ำดื่ม", "Add Water")</h6>
+            <div class="row g-2 mb-3">
+                @foreach (var amount in new[] { 150, 250, 350, 500 })
+                {
+                    <div class="col-6 col-md-3">
+                        <button class="btn btn-outline-primary w-100" @onclick="() => QuickAdd(amount)">💧 @amount ml</button>
+                    </div>
+                }
+            </div>
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <input @bind="customAmount" type="number" class="form-control" placeholder="@Lang.T("กรอกปริมาณ (ml)", "Enter amount (ml)")" />
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button class="btn btn-primary w-100" @onclick="AddCustom">+ @Lang.T("บันทึก", "Log")</button>
+                </div>
+            </div>
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <div class="alert alert-success mt-3 mb-0">@message</div>
+            }
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <h6 class="fw-bold mb-3">@Lang.T("บันทึกวันนี้", "Today's Log")</h6>
+            @if (todayRecords.Any())
+            {
+                @foreach (var r in todayRecords)
+                {
+                    <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                        <span>💧 @r.Amount ml</span>
+                        <div class="d-flex align-items-center gap-3">
+                            <small class="text-muted">@r.Date.ToLocalTime().ToString("HH:mm")</small>
+                            <button class="btn btn-outline-danger btn-sm" @onclick="() => DeleteWater(r.Id)">🗑️</button>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <p class="text-muted text-center py-3">@Lang.T("ยังไม่มีบันทึกน้ำดื่มวันนี้", "No water logged today")</p>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    List<WaterRecord> todayRecords = new();
+    float todayTotal = 0, customAmount = 250;
+    string message = "";
+
+    protected override void OnInitialized() => Lang.OnChange += StateHasChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            if (!await Auth.IsAuthenticatedAsync()) { Nav.NavigateTo("/login"); return; }
+            await Auth.InitializeAsync();
+            await LoadData();
+        }
+    }
+
+    async Task LoadData()
+    {
+        var all = await HealthSvc.GetWaterAsync();
+        todayRecords = all.Where(r => r.Date.ToLocalTime().Date == DateTime.Today)
+                          .OrderByDescending(r => r.Date).ToList();
+        todayTotal = todayRecords.Sum(r => r.Amount);
+        StateHasChanged();
+    }
+
+    async Task DeleteWater(int id)
+    {
+        await HealthSvc.DeleteWaterAsync(id);
+        await Auth.InitializeAsync();
+        await LoadData();
+    }
+
+    async Task QuickAdd(float amount)
+    {
+        await HealthSvc.AddWaterAsync(new() { Amount = amount, Date = DateTime.Now });
+        message = $"✅ {Lang.T("บันทึก", "Logged")} {amount} ml";
+        await Auth.InitializeAsync(); await LoadData();
+        await Task.Delay(2000); message = ""; StateHasChanged();
+    }
+
+    async Task AddCustom()
+    {
+        if (customAmount <= 0) return;
+        await HealthSvc.AddWaterAsync(new() { Amount = customAmount, Date = DateTime.Now });
+        message = $"✅ {Lang.T("บันทึก", "Logged")} {customAmount} ml";
+        await Auth.InitializeAsync(); await LoadData();
+        await Task.Delay(2000); message = ""; StateHasChanged();
+    }
+
+    async Task Logout() { await Auth.LogoutAsync(); Nav.NavigateTo("/"); }
+    public void Dispose() => Lang.OnChange -= StateHasChanged;
+}

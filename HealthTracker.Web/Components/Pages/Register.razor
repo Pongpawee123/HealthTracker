@@ -1,0 +1,88 @@
+@page "/register"
+@rendermode InteractiveServer
+@inject AuthService Auth
+@inject NavigationManager Nav
+
+<div class="min-vh-100 d-flex align-items-center justify-content-center"
+     style="background: linear-gradient(135deg, #1565C0, #42A5F5)">
+    <div class="card shadow-lg border-0" style="width:420px; border-radius:16px;">
+        <div class="card-body p-5">
+            <div class="text-center mb-4">
+                <h3 class="fw-bold text-primary">สมัครสมาชิก</h3>
+                <p class="text-muted">สร้างบัญชีเพื่อเริ่มติดตามสุขภาพ</p>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">ชื่อผู้ใช้</label>
+                <input @bind="dto.Username" class="form-control form-control-lg" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Email</label>
+                <input @bind="dto.Email" type="email" class="form-control form-control-lg" />
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Password</label>
+                <input @bind="dto.Password" type="password" class="form-control form-control-lg" />
+            </div>
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger">@errorMessage</div>
+            }
+            <button class="btn btn-primary btn-lg w-100 mb-3 fw-bold"
+                    @onclick="HandleRegister" disabled="@isLoading">
+                @if (isLoading)
+                {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                }
+                สมัครสมาชิก
+            </button>
+            <div class="text-center">
+                <a href="/login" class="text-primary text-decoration-none">มีบัญชีแล้ว? เข้าสู่ระบบ</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Popup Modal *@
+@if (showPopup)
+{
+    <div style="position:fixed; top:0; left:0; width:100%; height:100%;
+        background:rgba(0,0,0,0.5); z-index:9999;
+        display:flex; align-items:center; justify-content:center;">
+        <div class="card border-0 shadow-lg text-center p-4" style="width:340px; border-radius:20px;">
+            <div style="font-size:4rem;">🎉</div>
+            <h4 class="fw-bold text-success mt-2">สมัครสมาชิกสำเร็จ!</h4>
+            <p class="text-muted mb-1">ยินดีต้อนรับสู่ HealthTracker</p>
+            <p class="text-muted small">กำลังพาไปหน้าเข้าสู่ระบบ...</p>
+            <div class="spinner-border text-primary mt-2" style="width:1.5rem; height:1.5rem;"></div>
+        </div>
+    </div>
+}
+
+@code {
+    RegisterDto dto = new();
+    string errorMessage = "";
+    bool isLoading = false, showPopup = false;
+
+    async Task HandleRegister()
+    {
+        isLoading = true;
+        errorMessage = "";
+        StateHasChanged();
+
+        var success = await Auth.RegisterAsync(dto);
+        if (success)
+        {
+            isLoading = false;
+            showPopup = true;
+            StateHasChanged();
+            await Task.Delay(2000);
+            Nav.NavigateTo("/login");
+        }
+        else
+        {
+            errorMessage = "สมัครไม่สำเร็จ อาจมี Email นี้อยู่แล้ว";
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+}

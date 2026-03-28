@@ -1,0 +1,10 @@
+{
+  "background_color": "#ffffff",
+  "description": "HealthTracker",
+  "display": "standalone",
+  "name": "HealthTracker",
+  "short_name": "HealthTracker",
+  "start_url": "/index.html",
+  "theme_color": "#ffffff",
+  "scope": "/"
+}

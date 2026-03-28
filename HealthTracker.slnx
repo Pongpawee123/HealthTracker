@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+  </Folder>
+  <Project Path="HealthTracker.Api/HealthTracker.Api.csproj" Id="53f45750-0d8e-48b6-8763-878daaa211fc" />
+  <Project Path="HealthTracker.Shared/HealthTracker.Shared.csproj" Id="1c51f5ab-037f-4f32-9ef6-5883ccf9aeb3" />
+  <Project Path="HealthTracker.Web/HealthTracker.Web.csproj" Id="a08af4a2-749e-45d7-8679-c2c119fd3d19" />
+</Solution>

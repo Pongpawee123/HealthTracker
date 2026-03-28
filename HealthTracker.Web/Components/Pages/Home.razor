@@ -1,0 +1,84 @@
+@page "/"
+@rendermode InteractiveServer
+@inject LanguageService Lang
+@inject NavigationManager Nav
+@inject AuthService Auth
+@implements IDisposable
+
+<div style="min-height:100vh; background:linear-gradient(135deg,#0D47A1,#1565C0,#42A5F5);">
+    <nav class="d-flex justify-content-between align-items-center px-5 py-3">
+        <div class="d-flex align-items-center gap-2">
+            <span style="font-size:2rem;">💪</span>
+            <span class="fw-bold text-white fs-4">HealthTracker</span>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/login" class="btn btn-outline-light px-4">@Lang.T("เข้าสู่ระบบ", "Sign In")</a>
+            <a href="/register" class="btn btn-light text-primary fw-bold px-4">@Lang.T("สมัครฟรี", "Register Free")</a>
+        </div>
+    </nav>
+    <div class="text-center text-white py-5 px-3">
+        <div style="font-size:5rem;" class="mb-3">💪</div>
+        <h1 class="fw-bold display-4 mb-3">
+            @Lang.T("ติดตามสุขภาพของคุณ", "Track Your Health")<br />
+            @Lang.T("ได้ง่ายๆ ทุกวัน", "Easily Every Day")
+        </h1>
+        <p class="fs-5 mb-5" style="opacity:0.85;">
+            @Lang.T("บันทึกน้ำหนัก น้ำดื่ม และการออกกำลังกาย", "Record weight, water intake and exercise")<br />
+            @Lang.T("เพื่อสุขภาพที่ดีขึ้นทุกวัน", "For better health every day")
+        </p>
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+            <a href="/register" class="btn btn-light text-primary fw-bold btn-lg px-5 shadow">
+                🚀 @Lang.T("เริ่มต้นฟรี", "Get Started Free")
+            </a>
+            <a href="/login" class="btn btn-outline-light btn-lg px-5">
+                @Lang.T("เข้าสู่ระบบ", "Sign In")
+            </a>
+        </div>
+    </div>
+    <div class="container py-5">
+        <div class="row g-4 justify-content-center">
+            <div class="col-md-4">
+                <div class="card border-0 shadow text-center h-100" style="border-radius:20px;">
+                    <div class="card-body p-4">
+                        <div style="font-size:3rem;" class="mb-3">⚖️</div>
+                        <h5 class="fw-bold text-primary">@Lang.T("ติดตามน้ำหนัก", "Weight Tracking")</h5>
+                        <p class="text-muted">@Lang.T("บันทึกน้ำหนักรายวัน ดูพัฒนาการ และเปรียบเทียบการเปลี่ยนแปลง", "Log daily weight, track progress and compare changes")</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow text-center h-100" style="border-radius:20px;">
+                    <div class="card-body p-4">
+                        <div style="font-size:3rem;" class="mb-3">💧</div>
+                        <h5 class="fw-bold text-primary">@Lang.T("ติดตามน้ำดื่ม", "Water Tracking")</h5>
+                        <p class="text-muted">@Lang.T("ตั้งเป้าหมายน้ำดื่มรายวัน บันทึกง่าย ครบเป้าได้ทุกวัน", "Set daily water goals, log easily and meet your target every day")</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow text-center h-100" style="border-radius:20px;">
+                    <div class="card-body p-4">
+                        <div style="font-size:3rem;" class="mb-3">🏃</div>
+                        <h5 class="fw-bold text-primary">@Lang.T("บันทึกออกกำลังกาย", "Exercise Tracking")</h5>
+                        <p class="text-muted">@Lang.T("จดบันทึกกิจกรรม เวลา และแคลอรี่ที่เผาผลาญในแต่ละวัน", "Log activities, duration and calories burned each day")</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="text-center text-white py-4" style="opacity:0.7;">
+        <small>© 2026 HealthTracker · @Lang.T("ดูแลสุขภาพของคุณทุกวัน", "Care for your health every day")</small>
+    </div>
+</div>
+
+@code {
+    // เพิ่ม field นี้
+    void Refresh() => InvokeAsync(StateHasChanged);
+
+    // OnInitialized
+    protected override void OnInitialized()
+        => Lang.OnChange += Refresh;
+
+    // Dispose
+    public void Dispose() => Lang.OnChange -= Refresh;
+}

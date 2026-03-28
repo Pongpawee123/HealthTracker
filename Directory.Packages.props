@@ -1,0 +1,18 @@
+<Project ToolsVersion="15.0">
+  <!--
+    To update the version of Uno, you should instead update the Sdk version in the global.json file.
+
+    See https://aka.platform.uno/using-uno-sdk for more information.
+    See https://aka.platform.uno/using-uno-sdk#implicit-packages for more information regarding the Implicit Packages.
+  -->
+  <ItemGroup>
+      <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.0" />
+      <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.0" />
+      <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.0" />
+      <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.0" />
+      <PackageVersion Include="BCrypt.Net-Next" Version="4.0.3" />
+      <PackageVersion Include="Swashbuckle.AspNetCore" Version="6.5.0" />
+      <PackageVersion Include="Blazored.LocalStorage" Version="4.4.0" />
+      <PackageVersion Include="Blazored.Toast" Version="4.2.1" />
+  </ItemGroup>
+</Project>

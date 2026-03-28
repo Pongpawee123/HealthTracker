@@ -1,0 +1,63 @@
+@inherits LayoutComponentBase
+@inject AuthService Auth
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@implements IDisposable
+
+@if (isAuthenticated)
+{
+    <div class="d-flex">
+        <NavMenu />
+        <div style="margin-left:240px; width:calc(100% - 240px); min-height:100vh; background:#F5F7FF;">
+            
+            <div class="d-flex align-items-center px-4 py-2 bg-white shadow-sm"
+                 style="position:sticky; top:0; z-index:50;">
+                @if (!Nav.Uri.Contains("/dashboard"))
+                {
+                    <button class="btn btn-outline-primary btn-sm me-3" @onclick="GoBack">
+                        ← กลับ
+                    </button>
+                }
+                <span class="text-muted small">@GetPageTitle()</span>
+            </div>
+
+            <div class="p-2">
+                @Body
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    @Body
+    <LangToggle />
+}
+
+@code {
+    bool isAuthenticated = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            isAuthenticated = await Auth.IsAuthenticatedAsync();
+            if (!isAuthenticated && !Nav.Uri.Contains("/login") && !Nav.Uri.Contains("/register"))
+                Nav.NavigateTo("/login");
+            else
+                StateHasChanged();
+        }
+    }
+
+    async Task GoBack() => await JS.InvokeVoidAsync("history.back");
+
+    string GetPageTitle() => Nav.Uri switch
+    {
+        var u when u.Contains("/dashboard") => "📊 Dashboard",
+        var u when u.Contains("/weight") => "⚖️ บันทึกน้ำหนัก",
+        var u when u.Contains("/water") => "💧 บันทึกน้ำดื่ม",
+        var u when u.Contains("/exercise") => "🏃 บันทึกออกกำลังกาย",
+        _ => "HealthTracker"
+    };
+
+    public void Dispose() { }
+}

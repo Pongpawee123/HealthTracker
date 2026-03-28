@@ -1,0 +1,23 @@
+@inject LanguageService Lang
+@rendermode InteractiveServer
+@implements IDisposable
+
+<button @onclick="Toggle"
+        style="position:fixed; bottom:24px; right:24px; z-index:9999;
+    width:64px; height:32px; border-radius:20px;
+    background:linear-gradient(135deg,#1565C0,#42A5F5);
+    border:none; color:white; font-weight:bold; font-size:0.85rem;
+    box-shadow:0 4px 12px rgba(0,0,0,0.3); cursor:pointer;">
+    @(Lang.IsThai ? "🇬🇧 EN" : "🇹🇭 TH")
+</button>
+
+@code {
+    protected override void OnInitialized()
+        => Lang.OnChange += Refresh;
+
+    void Toggle() => Lang.Toggle();
+
+    void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Lang.OnChange -= Refresh;
+}

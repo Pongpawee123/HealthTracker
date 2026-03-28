@@ -1,0 +1,78 @@
+@page "/login"
+@rendermode InteractiveServer
+@inject AuthService Auth
+@inject NavigationManager Nav
+@inject LanguageService Lang
+@implements IDisposable
+
+<div class="min-vh-100 d-flex align-items-center justify-content-center"
+     style="background: linear-gradient(135deg, #1565C0, #42A5F5)">
+    <div class="card shadow-lg border-0" style="width:420px; border-radius:16px;">
+        <div class="card-body p-5">
+            <div class="text-center mb-4">
+                <span style="font-size:3rem;">💪</span>
+                <h3 class="fw-bold text-primary mt-2">HealthTracker</h3>
+                <p class="text-muted">@Lang.T("เข้าสู่ระบบเพื่อติดตามสุขภาพของคุณ", "Sign in to track your health")</p>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Email</label>
+                <input @bind="email" type="email" class="form-control form-control-lg" />
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-semibold">@Lang.T("รหัสผ่าน", "Password")</label>
+                <input @bind="password" type="password" class="form-control form-control-lg" />
+            </div>
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger">@errorMessage</div>
+            }
+            <button class="btn btn-primary btn-lg w-100 mb-3 fw-bold"
+                    @onclick="HandleLogin" disabled="@isLoading">
+                @if (isLoading)
+                {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                }
+                @Lang.T("เข้าสู่ระบบ", "Sign In")
+            </button>
+            <div class="text-center">
+                <a href="/register" class="text-primary text-decoration-none">
+                    @Lang.T("ยังไม่มีบัญชี? สมัครสมาชิก", "No account? Register")
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    string email = "", password = "", errorMessage = "";
+    bool isLoading = false;
+
+    void Refresh() => InvokeAsync(StateHasChanged);
+
+    // OnInitialized
+    protected override void OnInitialized()
+        => Lang.OnChange += Refresh;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await Auth.LogoutAsync();
+    }
+
+    async Task HandleLogin()
+    {
+        isLoading = true;
+        errorMessage = "";
+        StateHasChanged();
+        var success = await Auth.LoginAsync(new() { Email = email, Password = password });
+        if (success)
+            Nav.NavigateTo("/dashboard");
+        else
+        {
+            errorMessage = Lang.T("Email หรือ Password ไม่ถูกต้อง", "Invalid email or password");
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose() => Lang.OnChange -= Refresh;
+}

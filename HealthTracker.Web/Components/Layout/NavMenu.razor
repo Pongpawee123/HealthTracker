@@ -1,0 +1,56 @@
+@inject AuthService Auth
+@inject NavigationManager Nav
+@rendermode InteractiveServer
+
+<div style="width:240px; position:fixed; left:0; top:0; z-index:100; height:100vh;
+    background:linear-gradient(180deg, #1565C0, #0D47A1);
+    display:flex; flex-direction:column; padding:16px;">
+
+    {{/* Header */}}
+    <div class="text-center text-white mb-4 pt-2">
+        <span style="font-size:2.5rem;">💪</span>
+        <h5 class="fw-bold mt-1 mb-0">HealthTracker</h5>
+        <small style="opacity:0.7;">@username</small>
+    </div>
+
+    {{/* Menu */}}
+    <nav class="d-flex flex-column gap-2 flex-grow-1">
+        <a href="/dashboard" class="@NavClass("/dashboard")">📊 Dashboard</a>
+        <a href="/weight" class="@NavClass("/weight")">⚖️ น้ำหนัก</a>
+        <a href="/water" class="@NavClass("/water")">💧 น้ำดื่ม</a>
+        <a href="/exercise" class="@NavClass("/exercise")">🏃 ออกกำลังกาย</a>
+    </nav>
+
+    {{/* Logout — ด้านล่างสุด */}}
+    <button class="btn btn-danger w-100 fw-bold mt-3" @onclick="Logout">
+        🚪 ออกจากระบบ
+    </button>
+</div>
+
+@code {
+    string username = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            username = await Auth.GetUsernameAsync();
+            StateHasChanged();
+        }
+    }
+
+    string NavClass(string path)
+    {
+        var active = Nav.Uri.Contains(path);
+        return active
+            ? "nav-link text-white fw-bold py-2 px-3 rounded text-decoration-none"
+              + " bg-white bg-opacity-25"
+            : "nav-link text-white py-2 px-3 rounded text-decoration-none";
+    }
+
+    async Task Logout()
+    {
+        await Auth.LogoutAsync();
+        Nav.NavigateTo("/login");
+    }
+}
